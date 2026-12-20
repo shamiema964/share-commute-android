@@ -41,9 +41,9 @@ object Routing {
     }
 
     // Real road distance from OSRM (same service as the website). Falls back to straight line x 1.35.
-    suspend fun route(fLat: Double, fLng: Double, tLat: Double, tLng: Double): RouteInfo = withContext(Dispatchers.IO) {
+    suspend fun route(fLat: Double, fLng: Double, tLat: Double, tLng: Double, via: List<Pair<Double, Double>> = emptyList()): RouteInfo = withContext(Dispatchers.IO) {
         try {
-            val url = "https://router.project-osrm.org/route/v1/driving/" + fLng + "," + fLat + ";" + tLng + "," + tLat + "?overview=simplified&geometries=geojson"
+            val url = "https://router.project-osrm.org/route/v1/driving/" + fLng + "," + fLat + ";" + via.joinToString("") { it.second.toString() + "," + it.first + ";" } + tLng + "," + tLat + "?overview=simplified&geometries=geojson"
             val c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = 12000
             c.readTimeout = 15000

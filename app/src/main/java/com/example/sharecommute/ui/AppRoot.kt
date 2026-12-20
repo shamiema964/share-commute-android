@@ -19,9 +19,9 @@ private fun RoleScreen(onPick: (String) -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text("How will you use it?", style = MaterialTheme.typography.displayLarge, color = Cocoa900)
         Spacer(Modifier.height(24.dp))
-        Button(onClick = { onPick("passenger") }, modifier = Modifier.fillMaxWidth().height(56.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("I am a passenger") }
+        Button(onClick = { onPick("passenger") }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("I am a passenger") }
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = { onPick("rider") }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("I am a driver", color = Cocoa900) }
+        OutlinedButton(onClick = { onPick("rider") }, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("I am a driver", color = Cocoa900) }
     }
 }
 
@@ -51,6 +51,7 @@ fun AppRoot() {
         }
     }
 
+    LaunchedEffect(session?.userId) { AvatarStore.current = session?.userId?.let { AvatarStore.get(ctx, it) } ?: "" }
     val nav = rememberNavController()
     fun go(route: String) { nav.navigate(route) { popUpTo("welcome") { inclusive = true } } }
     fun signedIn(s: Session) { store.save(s); session = s }

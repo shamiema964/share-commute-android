@@ -1,5 +1,6 @@
 package com.example.sharecommute.ui
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -41,7 +42,7 @@ fun TripsScreen(session: Session) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp).statusBarsPadding()) {
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Your trips", style = MaterialTheme.typography.headlineMedium, color = Cocoa900, modifier = Modifier.weight(1f))
+            Text("My Trips", style = MaterialTheme.typography.headlineMedium, color = Cocoa900, modifier = Modifier.weight(1f))
             TextButton(onClick = { tick++ }) { Text("Refresh", color = Copper600) }
         }
         Spacer(Modifier.height(8.dp))
@@ -54,17 +55,18 @@ fun TripsScreen(session: Session) {
                 items(items) { t ->
                     val (label, tint) = when (t.status) {
                         "done" -> Pair("Completed", Color(0xFF2E7D32))
-                        "cancelled" -> Pair("Cancelled", Cocoa500)
+                        "cancelled" -> Pair("Cancelled", ErrorRed)
                         else -> Pair("Active", Copper600)
                     }
                     Row(
-                        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(18.dp)).border(1.dp, LineSoft, RoundedCornerShape(18.dp)).padding(16.dp),
+                        Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, LineSoft, RoundedCornerShape(12.dp)).padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(niceDate(t.createdAt), color = Cocoa900, style = MaterialTheme.typography.titleMedium)
                             Text(t.vehicle.replaceFirstChar { it.uppercase() } + "  |  " + "%.1f".format(t.km) + " km", color = Cocoa500, fontSize = 13.sp)
-                            Text(label, color = tint, fontSize = 13.sp, style = MaterialTheme.typography.labelLarge)
+                            if (t.fromLabel.isNotEmpty()) Text(t.fromLabel + "  to  " + t.toLabel, color = Cocoa900, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(label, color = tint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp).background(tint.copy(alpha = 0.12f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
                         }
                         val shown = if (t.status == "cancelled") t.extra else t.fare + t.extra
                         Text(if (t.status == "cancelled" && shown == 0) "-" else "Rs. " + shown, color = Cocoa900, style = MaterialTheme.typography.titleMedium)

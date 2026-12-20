@@ -6,12 +6,12 @@ import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class HistoryItem(val id: String, val status: String, val fare: Int, val extra: Int, val createdAt: String, val km: Double, val vehicle: String)
+data class HistoryItem(val id: String, val status: String, val fare: Int, val extra: Int, val createdAt: String, val km: Double, val vehicle: String, val fromLabel: String = "", val toLabel: String = "")
 
 object History {
     suspend fun list(s: Session): List<HistoryItem> = withContext(Dispatchers.IO) {
         try {
-            val cols = "id,status,offered_fare,final_fare,wait_fee,cancel_fee,created_at,distance_km,vehicle_type"
+            val cols = "id,status,offered_fare,final_fare,wait_fee,cancel_fee,created_at,distance_km,vehicle_type,from_label,to_label"
             val url = Config.SUPABASE_URL + "/rest/v1/ride_requests?passenger_id=eq." + s.userId + "&order=created_at.desc&limit=40&select=" + cols
             val c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = 15000
@@ -27,7 +27,7 @@ object History {
             (0 until a.length()).map {
                 val o = a.getJSONObject(it)
                 HistoryItem(
-                    id = o.optString("id"),
+                    id = o.optString("id"), fromLabel = o.optString("from_label"), toLabel = o.optString("to_label"),
                     status = o.optString("status"),
                     fare = if (o.isNull("final_fare")) o.optInt("offered_fare") else o.optInt("final_fare"),
                     extra = o.optInt("wait_fee") + o.optInt("cancel_fee"),

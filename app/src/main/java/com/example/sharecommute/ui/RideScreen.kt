@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -176,7 +177,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 @Composable
 private fun TripCard(
     trip: Trip?, offers: List<Offer>, eta: Int?, busy: Boolean, err: String, reviewed: Boolean, joined: JoinedTrip?, dstats: Map<String, String>, onProfile: (String) -> Unit,
-    onAccept: (Offer) -> Unit, onCancel: () -> Unit, onNew: () -> Unit, onReview: (Int, String) -> Unit,
+    onAccept: (Offer) -> Unit, onCancel: () -> Unit, onNew: () -> Unit, onChangeVehicle: () -> Unit, onReview: (Int, String) -> Unit,
 ) {
     val ctx = LocalContext.current
     var stars by remember { mutableStateOf(0) }
@@ -200,6 +201,7 @@ private fun TripCard(
         val sent = offers.filter { it.status == "sent" }
         if (sent.isEmpty()) {
             SearchScene()
+            TextButton(onClick = onChangeVehicle, enabled = !busy) { Text("Change vehicle or fare", color = Copper600) }
         } else {
             sent.forEach { o ->
                 Row(
@@ -213,7 +215,7 @@ private fun TripCard(
                         dstats[o.id]?.let { Text(it, color = Cocoa500, fontSize = 12.sp) }
                         TextButton(onClick = { onProfile(o.id) }, contentPadding = PaddingValues(0.dp)) { Text("Rider profile and reviews", color = Copper600, fontSize = 12.sp) }
                     }
-                    Button(onClick = { onAccept(o) }, enabled = !busy, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Accept") }
+                    Button(onClick = { onAccept(o) }, enabled = !busy, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Accept") }
                 }
             }
         }
@@ -223,8 +225,23 @@ private fun TripCard(
             Text(joined.vehicle + " | " + joined.plate, color = Cocoa500, fontSize = 14.sp)
         }
         if (accepted != null) {
-            Text(accepted.driverName, color = Cocoa900, style = MaterialTheme.typography.titleMedium)
-            Text(accepted.vehicle + " | " + accepted.plate, color = Cocoa500, fontSize = 14.sp)
+            Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, LineSoft, RoundedCornerShape(12.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).background(Peach, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                    Text(accepted.driverName.trim().take(1).uppercase(), color = Cocoa700, style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(accepted.driverName, color = Cocoa900, style = MaterialTheme.typography.titleMedium)
+                    Text(accepted.vehicle + " | " + accepted.plate, color = Cocoa500, fontSize = 13.sp)
+                }
+                if (eta != null && trip?.droppedAt == null) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("ETA", color = Cocoa500, fontSize = 11.sp)
+                        Text(eta.toString() + " min", color = Copper600, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+            
         }
         if (eta != null && trip?.droppedAt == null) {
             Spacer(Modifier.height(6.dp))
@@ -232,6 +249,7 @@ private fun TripCard(
         }
         if (trip?.arrivedAt != null && !pickedUp) {
             Spacer(Modifier.height(6.dp))
+            Text("Your rider has arrived", color = Color(0xFF2E9E5B), style = MaterialTheme.typography.titleMedium)
             Text("Please come out now. The first 5 minutes of waiting are free, then a small fee per minute applies.", color = Cocoa500, fontSize = 13.sp)
         }
         Spacer(Modifier.height(4.dp))
@@ -242,6 +260,11 @@ private fun TripCard(
     } else if (st == "done" && trip != null) {
         val base = trip.finalFare ?: trip.offeredFare
         val total = base + trip.waitFee + trip.cancelFee
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.Center) {
+            Box(Modifier.size(64.dp).background(Color(0xFF2E9E5B), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                Text("\u2713", color = Color.White, fontSize = 34.sp)
+            }
+        }
         Text("Fare: Rs. " + base, color = Cocoa500, fontSize = 14.sp)
         if (trip.waitFee > 0) Text("Waiting: Rs. " + trip.waitFee, color = Cocoa500, fontSize = 14.sp)
         if (trip.cancelFee > 0) Text("Cancel fee: Rs. " + trip.cancelFee, color = Cocoa500, fontSize = 14.sp)
@@ -267,7 +290,7 @@ private fun TripCard(
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = { onReview(stars, comment) }, enabled = stars > 0 && !busy,
-                shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
+                shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
             ) { Text("Send rating") }
         }
     }
@@ -275,12 +298,12 @@ private fun TripCard(
     if (err.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(err, color = Color(0xFFB3261E), fontSize = 13.sp) }
     Spacer(Modifier.height(12.dp))
     if ((st == "open" || st == "accepted") && !pickedUp) {
-        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cocoa900)) {
+        OutlinedButton(onClick = onCancel, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cocoa900)) {
             Text("Cancel ride")
         }
     }
     if (st == "done" || st == "cancelled") {
-        Button(onClick = onNew, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) {
+        Button(onClick = onNew, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) {
             Text("New ride")
         }
     }
@@ -311,6 +334,10 @@ fun RideScreen(session: Session) {
     var eta by remember { mutableStateOf<Int?>(null) }
     var reviewed by remember { mutableStateOf(false) }
     var shareRide by remember { mutableStateOf(false) }
+    var sheetOpen by remember { mutableStateOf(true) }
+    var shareMax by remember { mutableStateOf(3) }
+    var stops by remember { mutableStateOf<List<GeoPoint>>(emptyList()) }
+    var addingStop by remember { mutableStateOf(false) }
     var showJoin by remember { mutableStateOf(false) }
     var jt by remember { mutableStateOf<JoinedTrip?>(null) }
     var dids by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -321,6 +348,12 @@ fun RideScreen(session: Session) {
     val peak = remember { isPeak() }
 
     fun choosePoint(p: GeoPoint, label: String?, recenter: Boolean) {
+        if (addingStop && pickup != null && drop != null) {
+            if (stops.size < 2) stops = stops + p
+            addingStop = false; query = ""; results = emptyList()
+            if (recenter) focus = p
+            return
+        }
         val isPickup = pickup == null
         if (isPickup) { pickup = p; pickupLabel = label ?: "Pinned location" }
         else if (drop == null) { drop = p; dropLabel = label ?: "Pinned location" }
@@ -346,10 +379,10 @@ fun RideScreen(session: Session) {
         return@LaunchedEffect
         rideId = Rides.activeRide(session)
     }
-    LaunchedEffect(pickup, drop) {
+    LaunchedEffect(pickup, drop, stops) {
         val a = pickup
         val b = drop
-        route = if (a != null && b != null) Routing.route(a.latitude, a.longitude, b.latitude, b.longitude) else null
+        route = if (a != null && b != null) Routing.route(a.latitude, a.longitude, b.latitude, b.longitude, stops.map { Pair(it.latitude, it.longitude) }) else null
     }
     LaunchedEffect(query) {
         if (query.trim().length < 3) { results = emptyList(); return@LaunchedEffect }
@@ -407,7 +440,7 @@ fun RideScreen(session: Session) {
 
     fun resetAll() {
         rideId = null; trip = null; offers = emptyList(); driverId = null; driver = null; eta = null; reviewed = false; jt = null; dstats = emptyMap()
-        pickup = null; drop = null; route = null; pct = 1f; err = ""; query = ""; results = emptyList()
+        pickup = null; drop = null; route = null; stops = emptyList(); addingStop = false; pct = 1f; err = ""; query = ""; results = emptyList()
         pickupLabel = "Pinned location"; dropLabel = "Pinned location"
     }
 
@@ -415,15 +448,20 @@ fun RideScreen(session: Session) {
         OsmMap(
             mapPickup, mapDrop, if (inRide) mapDriver else null, mapLine,
             { p -> if (rideId == null) choosePoint(p, null, false) },
-            Modifier.fillMaxSize().padding(bottom = if (inRide) 312.dp else 0.dp), focus,
+            Modifier.fillMaxSize().padding(bottom = if (inRide) 312.dp else if (sheetOpen) 330.dp else 110.dp), focus,
         )
+        if (!inRide && (pickup == null || drop == null)) {
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 52.dp).background(Color.White, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Text(if (pickup == null) "Tap the map to set your pickup" else "Tap the map to set your drop-off", color = Cocoa700, style = MaterialTheme.typography.labelLarge)
+            }
+        }
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(Color.White, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .heightIn(max = if (inRide) 340.dp else 560.dp).verticalScroll(rememberScrollState())
+                .animateContentSize().heightIn(max = if (inRide) 340.dp else if (sheetOpen) 430.dp else 150.dp).verticalScroll(rememberScrollState())
                 .padding(20.dp),
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).width(40.dp).height(4.dp).background(LineSoft, RoundedCornerShape(2.dp)))
+            Box(Modifier.align(Alignment.CenterHorizontally).clickable { sheetOpen = !sheetOpen }.padding(vertical = 8.dp, horizontal = 28.dp)) { Box(Modifier.width(40.dp).height(4.dp).background(LineSoft, RoundedCornerShape(2.dp))) }
             Spacer(Modifier.height(10.dp))
             val id = rideId
             if (showJoin && id == null) {
@@ -441,6 +479,16 @@ fun RideScreen(session: Session) {
                     },
                     onCancel = { scope.launch { busy = true; val e = More.leaveOrCancel(session, id); busy = false; if (e != null) err = e else resetAll() } },
                     onNew = { resetAll() },
+                    onChangeVehicle = {
+                        scope.launch {
+                            busy = true; val e = More.leaveOrCancel(session, id); busy = false
+                            if (e != null) err = e else {
+                                val a = pickup; val b = drop; val s = stops; val pl = pickupLabel; val dl = dropLabel; val rt = route
+                                resetAll()
+                                pickup = a; drop = b; stops = s; pickupLabel = pl; dropLabel = dl; route = rt
+                            }
+                        }
+                    },
                     onReview = { stars, comment -> scope.launch { busy = true; err = ""; val e = TripApi.review(session, id, stars, comment); busy = false; if (e != null) err = e else reviewed = true } },
                 )
                 if (tp != null && tp.status != "done" && tp.status != "cancelled") if (tp.vehicleType != "bike") HostShareSection(session, id, tp.status, tp.pickupLeftAt != null)
@@ -465,15 +513,31 @@ fun RideScreen(session: Session) {
                     }
                 }
                 if (pickup != null) {
-                    Text("From: " + pickupLabel, color = Cocoa900, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (drop != null) Text("To: " + dropLabel, color = Cocoa900, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    PlaceRow(Color(0xFF2E9E5B), "Pickup", pickupLabel)
+                    if (drop != null) PlaceRow(ErrorRed, "Drop-off", dropLabel)
                 }
-                if (pickup == null || drop == null) {
+                if (pickup != null && drop != null) {
+                    stops.forEachIndexed { i, s ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Stop " + (i + 1) + ": %.4f, %.4f".format(s.latitude, s.longitude), color = Cocoa900, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { stops = stops.filterIndexed { j, _ -> j != i } }) { Text("Remove", color = Copper600, fontSize = 12.sp) }
+                        }
+                    }
+                    if (addingStop) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Search or tap the map to add a stop", color = Copper600, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { addingStop = false }) { Text("Cancel", color = Cocoa500) }
+                        }
+                    } else if (stops.size < 2) {
+                        TextButton(onClick = { addingStop = true }, contentPadding = PaddingValues(0.dp)) { Text("+ Add a stop (up to 2)", color = Copper600) }
+                    }
+                }
+                if (pickup == null || drop == null || addingStop) {
                     Spacer(Modifier.height(8.dp))
                     if (Config.MAPTILER_KEY.isNotBlank()) {
                         OutlinedTextField(
                             query, { query = it }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
-                            label = { Text(if (pickup == null) "Search pickup" else "Search drop-off") },
+                            label = { Text(if (pickup == null) "Search pickup" else if (drop == null) "Search drop-off" else "Search stop") },
                             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Copper600, unfocusedBorderColor = LineSoft, focusedTextColor = Cocoa900, unfocusedTextColor = Cocoa900, focusedLabelColor = Copper600),
                         )
                         results.take(5).forEach { pl ->
@@ -497,8 +561,8 @@ fun RideScreen(session: Session) {
                         val sel = i == vi
                         Column(
                             Modifier.weight(1f)
-                                .background(if (sel) Peach else Cream50, RoundedCornerShape(16.dp))
-                                .border(1.dp, if (sel) Copper600 else LineSoft, RoundedCornerShape(16.dp))
+                                .background(if (sel) Peach else Color.White, RoundedCornerShape(12.dp))
+                                .border(if (sel) 2.dp else 1.dp, if (sel) Copper600 else LineSoft, RoundedCornerShape(12.dp))
                                 .clickable { vi = i; pct = 1f }
                                 .padding(vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -516,23 +580,30 @@ fun RideScreen(session: Session) {
                     Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Recommended Rs. " + rec + (if (peak) " (rush hour)" else ""), color = Cocoa500, fontSize = 13.sp)
+                            Text("Suggested Rs. " + rec + (if (peak) " (rush hour)" else ""), color = Cocoa700, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(Peach, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp))
                             Spacer(Modifier.height(4.dp))
                             Text("Your offer", color = Cocoa500, fontSize = 13.sp)
                             Text("Rs. " + offer, style = MaterialTheme.typography.displayLarge.copy(fontSize = 40.sp), color = Cocoa900)
                         }
                         Box(Modifier.size(150.dp)) { key(spec.glb) { Vehicle3D(spec.glb, Modifier.fillMaxSize(), scale = previewScale(spec.key)) } }
                     }
-                    Slider(
-                        value = pct, onValueChange = { pct = it }, valueRange = 0.75f..1.6f,
-                        colors = SliderDefaults.colors(thumbColor = Copper600, activeTrackColor = Copper600, inactiveTrackColor = LineSoft),
-                    )
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = { pct = Math.max(round10((rec * 0.75f).toDouble()), offer - 10).toFloat() / rec }, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(12.dp)) { Text("- Rs. 10", color = Cocoa900) }
+                        OutlinedButton(onClick = { pct = Math.min(round10((rec * 1.6f).toDouble()), offer + 10).toFloat() / rec }, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(12.dp)) { Text("+ Rs. 10", color = Cocoa900) }
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("-25%", color = Cocoa500, fontSize = 12.sp)
-                        Text("+60%", color = Cocoa500, fontSize = 12.sp)
+                        Text("min Rs. " + round10((rec * 0.75f).toDouble()), color = Cocoa500, fontSize = 12.sp)
+                        Text("max Rs. " + round10((rec * 1.6f).toDouble()), color = Cocoa500, fontSize = 12.sp)
                     }
                     if (gender == "Female") SwitchRow("Women-only (female rider and passengers)", womenOnly) { womenOnly = it }
-                    if (spec.key != "bike") SwitchRow("Share this ride (others can join and split the fare)", shareRide) { shareRide = it }
+                    if (spec.key != "bike") SwitchRow("Share this ride (up to 3 people, fare split by distance)", shareRide) { shareRide = it }
+                    if (shareRide && spec.key != "bike") {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("People in the ride", Modifier.weight(1f), color = Cocoa900, fontSize = 14.sp)
+                            FilterChip(selected = shareMax == 2, onClick = { shareMax = 2 }, label = { Text("2") })
+                            FilterChip(selected = shareMax == 3, onClick = { shareMax = 3 }, label = { Text("3") })
+                        }
+                    }
                     if (err.isNotEmpty()) { Spacer(Modifier.height(6.dp)); Text(err, color = Color(0xFFB3261E), fontSize = 13.sp) }
                     Spacer(Modifier.height(10.dp))
                     Button(
@@ -543,14 +614,14 @@ fun RideScreen(session: Session) {
                                 val a = pickup
                                 val b = drop
                                 if (g == null || a == null || b == null) { err = "Verify your CNIC first."; busy = false; return@launch }
-                                val res = Rides.createRide(session, g, womenOnly && g == "Female", a.latitude, a.longitude, b.latitude, b.longitude, r, spec.key, rec, offer, shareRide && spec.key != "bike", pickupLabel, dropLabel)
+                                val res = Rides.createRide(session, g, womenOnly && g == "Female", a.latitude, a.longitude, b.latitude, b.longitude, r, spec.key, rec, offer, shareRide && spec.key != "bike", pickupLabel, dropLabel, shareMax)
                                 busy = false
                                 val e = res.second
                                 if (e != null) err = e else { trip = null; offers = emptyList(); driverId = null; driver = null; reviewed = false; rideId = res.first }
                             }
                         },
                         enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50),
+                        modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
                     ) {
                         if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Cream50, strokeWidth = 2.dp)
@@ -567,4 +638,16 @@ private fun previewScale(key: String): Float = when (key) {
     "auto" -> 2.2f
     "premium" -> 2.2f
     else -> 1.8f
+}
+
+@Composable
+private fun PlaceRow(dot: Color, caption: String, text: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(10.dp).background(dot, androidx.compose.foundation.shape.CircleShape))
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(caption, color = Cocoa500, fontSize = 11.sp)
+            Text(text, color = Cocoa900, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }

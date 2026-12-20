@@ -10,7 +10,7 @@ import java.net.URL
 data class Pt(val lat: Double, val lng: Double, val label: String)
 data class ShareInfo(
     val hostName: String, val rating: Double?, val trips: Int, val vehicle: String,
-    val womenOnly: Boolean, val fromArea: String, val toArea: String, val live: Boolean, val blocked: String,
+    val womenOnly: Boolean, val fromArea: String, val toArea: String, val live: Boolean, val blocked: String, val people: Int = 0, val maxPeople: Int = 0,
 )
 data class SharePreview(val fare: Int, val hostFare: Int, val total: Int, val extraKm: Double, val extraMin: Int, val needsDriver: Boolean)
 data class ShareJoin(val id: String, val status: String, val fare: Int, val name: String, val from: String, val to: String, val extraMin: Int)
@@ -85,7 +85,7 @@ object Share {
                 fromArea = j.optString("fromArea"),
                 toArea = j.optString("toArea"),
                 live = j.optBoolean("live"),
-                blocked = j.optString("blocked"),
+                blocked = j.optString("blocked"), people = j.optInt("people"), maxPeople = j.optInt("maxPeople"),
             ),
             null,
         )

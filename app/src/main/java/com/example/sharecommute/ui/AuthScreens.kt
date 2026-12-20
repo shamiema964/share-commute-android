@@ -1,5 +1,10 @@
 package com.example.sharecommute.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -43,8 +48,8 @@ private fun SoftPage(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun Brand() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).background(Cocoa700, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.DirectionsCar, null, tint = Cream50, modifier = Modifier.size(22.dp))
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.example.sharecommute.R.drawable.logo_pin), null, modifier = Modifier.size(40.dp))
         }
         Spacer(Modifier.width(10.dp))
         Text("Share Commute", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp), color = Cocoa900)
@@ -88,8 +93,8 @@ fun AuthScreen(isSignUp: Boolean, onDone: (Session) -> Unit) {
         }
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = mode == "phone", onClick = { mode = "phone"; msg = "" }, label = { Text("Mobile") }, colors = chipColors)
-            FilterChip(selected = mode == "email", onClick = { mode = "email"; msg = "" }, label = { Text("Email") }, colors = chipColors)
+            FilterChip(selected = mode == "phone", onClick = { mode = "phone"; msg = "" }, label = { Text("Mobile") }, border = androidx.compose.foundation.BorderStroke(1.dp, LineSoft), colors = chipColors)
+            FilterChip(selected = mode == "email", onClick = { mode = "email"; msg = "" }, label = { Text("Email") }, border = androidx.compose.foundation.BorderStroke(1.dp, LineSoft), colors = chipColors)
         }
         Spacer(Modifier.height(14.dp))
         Text(
@@ -102,29 +107,25 @@ fun AuthScreen(isSignUp: Boolean, onDone: (Session) -> Unit) {
         if (mode == "phone") {
             OutlinedTextField(
                 phone, { phone = it }, label = { Text("Mobile (0300-1234567)") }, singleLine = true, enabled = !sent,
-                shape = RoundedCornerShape(18.dp), colors = fc,
+                shape = RoundedCornerShape(12.dp), colors = fc,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth(),
             )
             if (sent) {
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    code, { code = it }, label = { Text("6-digit code") }, singleLine = true,
-                    shape = RoundedCornerShape(18.dp), colors = fc,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
-                )
+                CodeBoxes(code) { code = it }
             }
         } else {
             if (signup) {
-                OutlinedTextField(name, { name = it }, label = { Text("Full name") }, singleLine = true, shape = RoundedCornerShape(18.dp), colors = fc, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text("Full name") }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = fc, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
             }
             OutlinedTextField(
-                email, { email = it }, label = { Text("Email") }, singleLine = true, shape = RoundedCornerShape(18.dp), colors = fc,
+                email, { email = it }, label = { Text("Email") }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = fc,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
-                pass, { pass = it }, label = { Text("Password") }, singleLine = true, shape = RoundedCornerShape(18.dp), colors = fc,
+                pass, { pass = it }, label = { Text("Password") }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = fc,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
             )
@@ -167,7 +168,7 @@ fun AuthScreen(isSignUp: Boolean, onDone: (Session) -> Unit) {
                 }
             },
             enabled = !busy,
-            modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Cream50, strokeWidth = 2.dp)
@@ -222,7 +223,7 @@ fun GateScreen(session: Session, onSession: (Session) -> Unit, onApproved: () ->
                 Spacer(Modifier.height(8.dp))
                 Text(info, color = Cocoa500, style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(20.dp))
-                Button(onClick = { tick++ }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Try again") }
+                Button(onClick = { tick++ }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Try again") }
                 TextButton(onClick = onLogout) { Text("Log out", color = Copper600) }
             }
             "cnic" -> {
@@ -231,10 +232,10 @@ fun GateScreen(session: Session, onSession: (Session) -> Unit, onApproved: () ->
                 Spacer(Modifier.height(10.dp))
                 Text("Needed once. It decides which rides you can see (male or female). We store only a secure hash, never the number.", color = Cocoa500, style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(20.dp))
-                OutlinedTextField(name, { name = it }, label = { Text("Full name (as on CNIC)") }, singleLine = true, shape = RoundedCornerShape(18.dp), colors = fc, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text("Full name (as on CNIC)") }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = fc, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
-                    cnic, { cnic = it }, label = { Text("CNIC 35202-1234567-1") }, singleLine = true, shape = RoundedCornerShape(18.dp), colors = fc,
+                    cnic, { cnic = it }, label = { Text("CNIC 35202-1234567-1") }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = fc,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
                 if (msg.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Text(msg, color = Color(0xFFB3261E), fontSize = 13.sp) }
@@ -251,7 +252,7 @@ fun GateScreen(session: Session, onSession: (Session) -> Unit, onApproved: () ->
                             if (e != null) msg = e else tick++
                         }
                     },
-                    enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50),
+                    enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
                 ) {
                     if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Cream50, strokeWidth = 2.dp)
@@ -265,7 +266,7 @@ fun GateScreen(session: Session, onSession: (Session) -> Unit, onApproved: () ->
                 Spacer(Modifier.height(12.dp))
                 Text("Your CNIC is under review (" + status + "). You can book once it is approved.", color = Cocoa500, style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(20.dp))
-                Button(onClick = { tick++ }, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) {
+                Button(onClick = { tick++ }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) {
                     Text("Check again", style = MaterialTheme.typography.titleMedium)
                 }
                 TextButton(onClick = onApproved, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Skip for now (testing)", color = Copper600) }
@@ -273,4 +274,31 @@ fun GateScreen(session: Session, onSession: (Session) -> Unit, onApproved: () ->
             }
         }
     }
+}
+
+// six boxes for the SMS code; one hidden text field underneath does the typing
+@Composable
+private fun CodeBoxes(code: String, onChange: (String) -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    BasicTextField(
+        value = code, onValueChange = { v -> onChange(v.filter { it.isDigit() }.take(6)) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.focusRequester(focus),
+        decorationBox = { inner ->
+            Box {
+                Box(Modifier.size(1.dp)) { inner() }
+                Row(Modifier.fillMaxWidth().clickable { focus.requestFocus() }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (i in 0 until 6) {
+                        val on = i == code.length
+                        Box(
+                            Modifier.weight(1f).height(56.dp).background(Color.White, RoundedCornerShape(12.dp))
+                                .border(if (on) 2.dp else 1.dp, if (on) Copper600 else LineSoft, RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) { Text(code.getOrNull(i)?.toString() ?: "", style = MaterialTheme.typography.titleLarge, color = Cocoa900) }
+                    }
+                }
+            }
+        },
+    )
 }

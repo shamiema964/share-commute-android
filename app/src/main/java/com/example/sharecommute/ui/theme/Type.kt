@@ -11,27 +11,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.sharecommute.R
 
-private fun variable(id: Int, w: FontWeight) = Font(id, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
-private val weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold)
-val Display = FontFamily(weights.map { variable(R.font.playfair, it) })
-val Body = FontFamily(weights.map { variable(R.font.dmsans, it) })
+// Style guide: Poppins for headings (600/700), Inter for body (400/500)
+val Display: FontFamily get() = Body
+private fun inter(w: FontWeight) = Font(R.font.inter, w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+val Body = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { inter(it) })
 
 private fun head(size: Int, line: Int, w: FontWeight = FontWeight.Bold) =
-    TextStyle(fontFamily = Display, fontWeight = w, fontSize = size.sp, lineHeight = line.sp)
+    TextStyle(fontFamily = Display, fontWeight = w, fontSize = size.sp, lineHeight = line.sp, letterSpacing = (-0.4).sp)
 private fun sans(size: Int, line: Int, w: FontWeight = FontWeight.Normal) =
     TextStyle(fontFamily = Body, fontWeight = w, fontSize = size.sp, lineHeight = line.sp)
 
 val Typography = Typography(
-    displayLarge = head(40, 46),
-    displayMedium = head(34, 40),
-    displaySmall = head(30, 36),
-    headlineLarge = head(30, 36),
-    headlineMedium = head(28, 34),
-    headlineSmall = head(24, 30),
-    titleLarge = head(22, 28, FontWeight.SemiBold),
+    displayLarge = head(34, 42),
+    displayMedium = head(30, 38),
+    displaySmall = head(26, 34),
+    headlineLarge = head(26, 34),
+    headlineMedium = head(24, 32),
+    headlineSmall = head(20, 28, FontWeight.SemiBold),
+    titleLarge = head(20, 28, FontWeight.SemiBold),
     titleMedium = sans(16, 22, FontWeight.SemiBold),
     titleSmall = sans(14, 20, FontWeight.SemiBold),
-    bodyLarge = sans(16, 23),
+    bodyLarge = sans(16, 24),
     bodyMedium = sans(14, 20),
     bodySmall = sans(12, 17),
     labelLarge = sans(15, 20, FontWeight.SemiBold),

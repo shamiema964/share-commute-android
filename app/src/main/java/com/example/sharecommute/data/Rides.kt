@@ -88,7 +88,7 @@ object Rides {
     suspend fun createRide(
         s: Session, gender: String, womenOnly: Boolean,
         fromLat: Double, fromLng: Double, toLat: Double, toLng: Double,
-        route: RouteInfo, vehicle: String, recommended: Int, offered: Int, allowShare: Boolean, fromLabel: String = "Pinned location", toLabel: String = "Pinned location",
+        route: RouteInfo, vehicle: String, recommended: Int, offered: Int, allowShare: Boolean, fromLabel: String = "Pinned location", toLabel: String = "Pinned location", shareMax: Int = 3,
     ): Pair<String?, String?> = withContext(Dispatchers.IO) {
         try {
             val line = JSONArray()
@@ -100,7 +100,7 @@ object Rides {
                 .put("to_label", toLabel).put("to_lat", toLat).put("to_lng", toLng)
                 .put("distance_km", km).put("route", line).put("vehicle_type", vehicle)
                 .put("recommended_fare", recommended).put("offered_fare", offered)
-                .put("seats", 1).put("allow_share", allowShare).toString()
+                .put("seats", 1).put("allow_share", allowShare).put("share_max", shareMax).toString()
             val (code, text) = http("POST", Config.SUPABASE_URL + "/rest/v1/ride_requests", hdr(s.accessToken, "return=representation"), body)
             if (code == 401) return@withContext Pair(null, "Session expired. Log out and log in again.")
             if (code !in 200..299) return@withContext Pair(null, err(text))

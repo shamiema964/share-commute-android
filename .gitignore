@@ -16,3 +16,8 @@ local.properties
 
 backup-*/
 *.bak-*
+
+keystore.properties
+*.jks
+*.keystore
+*.aab

@@ -44,7 +44,7 @@ private fun statusLabel(s: String): String = when (s) {
 private fun SBtn(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
         onClick = onClick, enabled = enabled,
-        modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(50),
+        modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
     ) { Text(text) }
 }
@@ -103,7 +103,7 @@ fun HostShareSection(session: Session, rideId: String, status: String, pickedUp:
                 Text(u, color = Cocoa900, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(6.dp))
                 SBtn("Send link (WhatsApp, SMS...)") { shareText(ctx, "Join my ride on Share Commute and split the fare: " + u) }
-                TextButton(onClick = { url = null }) { Text("New link for another person", color = Copper600) }
+                
             }
         }
         if (status == "ongoing") {
@@ -123,7 +123,7 @@ fun HostShareSection(session: Session, rideId: String, status: String, pickedUp:
                 Text(c, style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp), color = Cocoa900)
                 Text("Someone waiting at a stop on the route can type this code to board.", color = Cocoa500, fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
-                TextButton(onClick = { code = null }) { Text("New code for another person", color = Copper600) }
+                
                 SBtn("Share code") { shareText(ctx, "Ride code " + c + ". In Share Commute tap 'Have a ride code or invite link?' and enter it.") }
             }
         }
@@ -175,12 +175,12 @@ fun RiderShareSection(session: Session, tripId: String, status: String) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                 Button(
                     onClick = { scope.launch { busy = true; err = ""; val e = Share.driverAnswer(session, j.id, true); busy = false; if (e != null) err = e; joins = Share.joins(session, tripId) } },
-                    enabled = !busy, shape = RoundedCornerShape(50),
+                    enabled = !busy, shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
                 ) { Text("Approve") }
                 OutlinedButton(
                     onClick = { scope.launch { busy = true; err = ""; val e = Share.driverAnswer(session, j.id, false); busy = false; if (e != null) err = e; joins = Share.joins(session, tripId) } },
-                    enabled = !busy, shape = RoundedCornerShape(50),
+                    enabled = !busy, shape = RoundedCornerShape(12.dp),
                 ) { Text("Decline", color = ErrRed) }
             }
         }
@@ -207,7 +207,7 @@ fun RiderShareSection(session: Session, tripId: String, status: String) {
             } else {
                 Text("Ride code", color = Cocoa500, fontSize = 12.sp)
                 Text(c, style = MaterialTheme.typography.displayLarge.copy(fontSize = 36.sp), color = Cocoa900)
-                TextButton(onClick = { code = null }) { Text("New code for another person", color = Copper600) }
+                
                 SBtn("Share code") { shareText(ctx, "Ride code " + c + ". In Share Commute tap 'Have a ride code or invite link?' and enter it.") }
             }
         }
@@ -271,7 +271,7 @@ fun JoinPanel(session: Session, onClose: () -> Unit, onJoined: () -> Unit) {
         Text("Type the 6-character ride code or paste the invite link you were sent.", color = Cocoa500, fontSize = 13.sp)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
-            input, { input = it }, singleLine = true, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+            input, { input = it }, singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth(),
             label = { Text("Ride code or link") }, colors = sfc(),
         )
         if (err.isNotEmpty()) { Spacer(Modifier.height(6.dp)); Text(err, color = ErrRed, fontSize = 13.sp) }
@@ -290,6 +290,7 @@ fun JoinPanel(session: Session, onClose: () -> Unit, onJoined: () -> Unit) {
         SBox {
             Text(inf.hostName + "  |  " + (inf.rating?.let { "%.1f".format(it) } ?: "New") + " (" + inf.trips + " rides)", color = Cocoa900, style = MaterialTheme.typography.titleMedium)
             Text("Going from " + inf.fromArea + " to " + inf.toArea, color = Cocoa500, fontSize = 13.sp)
+            if (inf.maxPeople > 0) Text(inf.people.toString() + " of " + inf.maxPeople + " seats taken", color = Copper600, fontSize = 13.sp)
             if (inf.womenOnly) Text("Women-only ride", color = Copper600, fontSize = 12.sp)
             if (inf.live) Text("This ride is already on the road. Pick a stop ahead of the vehicle (use my location if you are standing at it). The rider must approve.", color = Copper600, fontSize = 12.sp)
         }

@@ -65,8 +65,8 @@ fun WelcomeScreen(onSignUp: () -> Unit, onLogin: () -> Unit, onGoogle: () -> Uni
                 .padding(horizontal = 24.dp, vertical = 16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).background(Cocoa700, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.DirectionsCar, null, tint = Cream50, modifier = Modifier.size(22.dp))
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.example.sharecommute.R.drawable.logo_pin), null, modifier = Modifier.size(40.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Text("Share Commute", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 22.sp), color = Cocoa900)
@@ -103,7 +103,7 @@ fun WelcomeScreen(onSignUp: () -> Unit, onLogin: () -> Unit, onGoogle: () -> Uni
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
-                    onClick = onSignUp, modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(50),
+                    onClick = onSignUp, modifier = Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
                 ) {
                     Text("Sign up", style = MaterialTheme.typography.titleMedium)
@@ -111,13 +111,13 @@ fun WelcomeScreen(onSignUp: () -> Unit, onLogin: () -> Unit, onGoogle: () -> Uni
                     Icon(Icons.Filled.ArrowForward, null, modifier = Modifier.size(18.dp))
                 }
                 OutlinedButton(
-                    onClick = onLogin, modifier = Modifier.weight(1f).height(56.dp), shape = RoundedCornerShape(50),
+                    onClick = onLogin, modifier = Modifier.weight(1f).height(52.dp), shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, LineSoft),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Cocoa900),
                 ) { Text("Log in", style = MaterialTheme.typography.titleMedium) }
             }
             Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = onGoogle, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50), border = BorderStroke(1.dp, LineSoft), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cocoa900)) {
+            OutlinedButton(onClick = onGoogle, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, LineSoft), colors = ButtonDefaults.outlinedButtonColors(contentColor = Cocoa900)) {
                 Text("Continue with Google", style = MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(16.dp))
@@ -126,7 +126,7 @@ fun WelcomeScreen(onSignUp: () -> Unit, onLogin: () -> Unit, onGoogle: () -> Uni
                 CheckItem("Women-only option")
                 CheckItem("Split in PKR")
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(32.dp))
         }
     }
 }

@@ -13,7 +13,7 @@ private val Scheme = lightColorScheme(
     secondary = Copper600, onSecondary = Cream50,
     background = Cream50, onBackground = Cocoa900,
     surface = Color.White, onSurface = Cocoa900,
-    surfaceVariant = Cream100, onSurfaceVariant = Cocoa500,
+    surfaceVariant = Cream100, onSurfaceVariant = Cocoa500, error = ErrorRed,
 )
 
 @Composable
@@ -22,9 +22,10 @@ fun ShareTheme(content: @Composable () -> Unit) {
         colorScheme = Scheme,
         typography = Typography,
         shapes = Shapes(
-            small = RoundedCornerShape(14.dp),
-            medium = RoundedCornerShape(22.dp),
-            large = RoundedCornerShape(32.dp),
+            extraSmall = RoundedCornerShape(12.dp),
+            small = RoundedCornerShape(12.dp),
+            medium = RoundedCornerShape(12.dp),
+            large = RoundedCornerShape(20.dp),
         ),
         content = content,
     )

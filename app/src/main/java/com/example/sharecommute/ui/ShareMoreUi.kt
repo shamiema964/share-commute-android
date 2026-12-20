@@ -40,7 +40,7 @@ private fun PBox(content: @Composable ColumnScope.() -> Unit) {
 private fun PBtn(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     Button(
         onClick = onClick, enabled = enabled,
-        modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(50),
+        modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
     ) { Text(text) }
 }
@@ -137,7 +137,7 @@ fun StopsPanel(
                     PBtn("Passenger on board", enabled = !busy) { act("driver_pickup_done", s.id) }
                     if (secs >= 600) {
                         Spacer(Modifier.height(6.dp))
-                        OutlinedButton(onClick = { act("driver_no_show", s.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(50)) {
+                        OutlinedButton(onClick = { act("driver_no_show", s.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp)) {
                             Text("Did not come (fee Rs. 100)", color = Red2)
                         }
                     }
@@ -195,7 +195,7 @@ fun CandidatesSection(session: Session, rideId: String, status: String, pickedUp
                             if (e != null) msg = e else invited = invited + c.id
                         }
                     },
-                    enabled = !busy, shape = RoundedCornerShape(50),
+                    enabled = !busy, shape = RoundedCornerShape(12.dp),
                 ) { Text("Invite", color = Cocoa900) }
             }
         }
@@ -223,12 +223,12 @@ fun MyShareSection(session: Session, rideId: String) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = { scope.launch { busy = true; msg = ""; val e = More.answer(session, j.id, true); busy = false; if (e != null) msg = e } },
-                        enabled = !busy, shape = RoundedCornerShape(50),
+                        enabled = !busy, shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
                     ) { Text("Join and share") }
                     OutlinedButton(
                         onClick = { scope.launch { busy = true; msg = ""; val e = More.answer(session, j.id, false); busy = false; if (e != null) msg = e } },
-                        enabled = !busy, shape = RoundedCornerShape(50),
+                        enabled = !busy, shape = RoundedCornerShape(12.dp),
                     ) { Text("No, ride solo", color = Cocoa900) }
                 }
             }
@@ -295,8 +295,8 @@ fun SosRow(session: Session, rideId: String, tripText: String, known: Pair<Doubl
 
     Spacer(Modifier.height(8.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { sendSos() }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Red2, contentColor = Color.White)) { Text("SOS") }
-        OutlinedButton(onClick = { dial("1122") }, shape = RoundedCornerShape(50)) { Text("Rescue 1122", color = Red2, fontSize = 12.sp) }
+        Button(onClick = { sendSos() }, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Red2, contentColor = Color.White)) { Text("SOS") }
+        OutlinedButton(onClick = { dial("1122") }, shape = RoundedCornerShape(12.dp)) { Text("Rescue 1122", color = Red2, fontSize = 12.sp) }
     }
     if (loaded && !editing && contact != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {

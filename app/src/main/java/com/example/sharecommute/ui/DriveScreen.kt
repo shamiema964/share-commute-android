@@ -65,13 +65,20 @@ private fun dfc() = OutlinedTextFieldDefaults.colors(
 @Composable
 private fun ToggleLine(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color = Cocoa900, fontSize = 14.sp)
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Copper600, checkedThumbColor = Color.White))
+        Box(Modifier.size(9.dp).background(if (checked) Color(0xFF2E9E5B) else LineSoft, androidx.compose.foundation.shape.CircleShape)); Spacer(Modifier.width(8.dp)); Text(label, Modifier.weight(1f), color = Cocoa900, style = MaterialTheme.typography.titleSmall)
+        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF2E9E5B), checkedThumbColor = Color.White))
     }
 }
 
 @Composable
 private fun RegisterVehicle(session: Session, onDone: (VehicleInfo) -> Unit) {
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    var licNo by remember { mutableStateOf("") }
+    var licExpiry by remember { mutableStateOf("") }
+    var licUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var regUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    val pickLic = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { u -> if (u != null) licUri = u }
+    val pickReg = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { u -> if (u != null) regUri = u }
     var type by remember { mutableStateOf("economy") }
     var model by remember { mutableStateOf("") }
     var plate by remember { mutableStateOf("") }
@@ -98,21 +105,40 @@ private fun RegisterVehicle(session: Session, onDone: (VehicleInfo) -> Unit) {
         OutlinedTextField(model, { model = it }, label = { Text("Model (e.g. Suzuki Alto 2021)") }, singleLine = true, shape = RoundedCornerShape(18.dp), colors = fc, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(plate, { plate = it }, label = { Text("Number plate (e.g. LEC-22-4819)") }, singleLine = true, shape = RoundedCornerShape(18.dp), colors = fc, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(16.dp))
+        Text("Driving licence", style = MaterialTheme.typography.titleMedium, color = Cocoa900)
+        Text("Needed once. Our team checks it before you can take rides.", color = Cocoa500, fontSize = 13.sp)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(licNo, { licNo = it }, label = { Text("Licence number") }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = fc, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(licExpiry, { licExpiry = it }, label = { Text("Expiry date (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = fc, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(onClick = { pickLic.launch("image/*") }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp)) {
+            Text(if (licUri == null) "Add photo of your licence" else "Licence photo added", color = Cocoa900)
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { pickReg.launch("image/*") }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp)) {
+            Text(if (regUri == null) "Add photo of vehicle registration" else "Registration photo added", color = Cocoa900)
+        }
         if (err.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(err, color = Color(0xFFB3261E), fontSize = 13.sp) }
         Spacer(Modifier.height(18.dp))
         Button(
             onClick = {
                 err = ""
                 if (model.trim().length < 2 || plate.trim().length < 4) { err = "Enter model and plate."; return@Button }
+                val expOk = try { java.time.LocalDate.parse(licExpiry.trim()).isAfter(java.time.LocalDate.now()) } catch (e: Exception) { false }
+                if (licNo.trim().length < 5) { err = "Enter your driving licence number."; return@Button }
+                if (!expOk) { err = "Enter a future expiry date like 2028-05-31."; return@Button }
+                if (licUri == null || regUri == null) { err = "Add a photo of your licence and of the vehicle registration."; return@Button }
                 scope.launch {
                     busy = true
-                    val r = Drive.register(session, type, model.trim(), plate.trim())
+                    val r = Licence.registerWithDocs(appCtx, session, type, model.trim(), plate.trim(), licNo.trim(), licExpiry.trim(), licUri!!, regUri!!)
                     busy = false
                     val v = r.first
                     if (v != null) onDone(v) else err = r.second ?: "Failed."
                 }
             },
-            enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50),
+            enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
         ) {
             if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Cream50, strokeWidth = 2.dp)
@@ -142,7 +168,7 @@ fun DriveScreen(session: Session) {
             Spacer(Modifier.height(12.dp))
             Text(v.model + " (" + v.plate + ") is waiting for approval. You can go online as soon as it is approved.", color = Cocoa500, style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(20.dp))
-            Button(onClick = { tick++ }, modifier = Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) {
+            Button(onClick = { tick++ }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) {
                 Text("Check again", style = MaterialTheme.typography.titleMedium)
             }
         }
@@ -327,7 +353,7 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
                 if (coRiders.riders.isNotEmpty()) {
                     StopsPanel(session, trip, coRiders, pos, now, testMode, { la, ln -> pos = GeoPoint(la, ln) }, { scope.launch { offers = Drive.myOffers(session); coRiders = More.stops(session, trip.id) } })
                 } else if (trip.droppedAt != null) {
-                    Button(onClick = { act("driver_set_trip_status", trip.id, "done") }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Complete trip") }
+                    Button(onClick = { act("driver_set_trip_status", trip.id, "done") }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Complete trip") }
                 } else if (pickedUp) {
                     Text("The trip ends by itself when you are within about 150 m of the drop-off.", color = Cocoa500, fontSize = 13.sp)
                 } else if (trip.arrivedAt != null) {
@@ -337,13 +363,13 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
                         color = Cocoa900, style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.height(8.dp))
-                    Button(onClick = { act("driver_pickup_done", trip.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Passenger on board") }
+                    Button(onClick = { act("driver_pickup_done", trip.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Passenger on board") }
                     if (secs >= 600) {
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = { act("driver_no_show", trip.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50)) { Text("Did not come (fee Rs. 100)", color = Color(0xFFB3261E)) }
+                        OutlinedButton(onClick = { act("driver_no_show", trip.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp)) { Text("Did not come (fee Rs. 100)", color = Color(0xFFB3261E)) }
                     }
                 } else {
-                    Button(onClick = { act("driver_arrived", trip.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("I have arrived") }
+                    Button(onClick = { act("driver_arrived", trip.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("I have arrived") }
                     Spacer(Modifier.height(6.dp))
                     Text("Works only when you are within 150 m of the pickup. The first 5 minutes of waiting are free.", color = Cocoa500, fontSize = 12.sp)
                 }
@@ -376,7 +402,7 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
                             if (e != null) msg = e else { stars = 0; comment = ""; reviewed = reviewed + toRate.requestId }
                         }
                     },
-                    enabled = stars > 0 && !busy, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
+                    enabled = stars > 0 && !busy, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
                 ) { Text("Send rating") }
                 if (msg.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(msg, color = Color(0xFFB3261E), fontSize = 13.sp) }
             } else {
@@ -405,8 +431,8 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
                         val sel = selected == r.id
                         Column(
                             Modifier.fillMaxWidth().padding(vertical = 5.dp)
-                                .background(if (sel) Peach else Cream50, RoundedCornerShape(16.dp))
-                                .border(1.dp, if (sel) Copper600 else LineSoft, RoundedCornerShape(16.dp))
+                                .background(if (sel) Peach else Color.White, RoundedCornerShape(12.dp))
+                                .border(1.dp, if (sel) Copper600 else LineSoft, RoundedCornerShape(12.dp))
                                 .clickable { selected = r.id }.padding(12.dp),
                         ) {
                             Text(r.fromLabel + " to " + r.toLabel, color = Cocoa900, style = MaterialTheme.typography.titleMedium)
@@ -419,13 +445,13 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
                             Text("Passenger offers Rs. " + r.fare, color = Copper600, style = MaterialTheme.typography.titleMedium)
                             if (note != null) Text(note, color = if (note.startsWith("Offer sent")) Cocoa900 else Color(0xFFB3261E), fontSize = 12.sp)
                             Spacer(Modifier.height(6.dp))
-                            Button(onClick = { offer(r, r.fare) }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Accept Rs. " + r.fare) }
+                            Button(onClick = { offer(r, r.fare) }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50)) { Text("Accept Rs. " + r.fare) }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedButton(onClick = { counter = counter + (r.id to Math.max(10, c - 10)) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("-10") }
+                                OutlinedButton(onClick = { counter = counter + (r.id to Math.max(10, c - 10)) }, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp)) { Text("-10") }
                                 Text("  Rs. " + c + "  ", color = Cocoa900, style = MaterialTheme.typography.titleMedium)
-                                OutlinedButton(onClick = { counter = counter + (r.id to (c + 10)) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("+10") }
+                                OutlinedButton(onClick = { counter = counter + (r.id to (c + 10)) }, shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp)) { Text("+10") }
                                 Spacer(Modifier.width(8.dp))
-                                OutlinedButton(onClick = { offer(r, c) }) { Text("Counter") }
+                                OutlinedButton(onClick = { offer(r, c) }, shape = RoundedCornerShape(12.dp)) { Text("Counter") }
                             }
                         }
                     }

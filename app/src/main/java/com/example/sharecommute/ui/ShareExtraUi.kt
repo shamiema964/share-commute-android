@@ -103,7 +103,7 @@ fun EmergencyForm(session: Session) {
                 msg = e ?: "Saved."
             }
         },
-        enabled = !busy && name.isNotBlank() && phone.isNotBlank(), shape = RoundedCornerShape(50),
+        enabled = !busy && name.isNotBlank() && phone.isNotBlank(), shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
     ) { Text(if (busy) "Saving..." else "Save contact") }
     if (msg.isNotEmpty()) Text(msg, color = if (msg == "Saved.") Copper600 else Color(0xFFB3261E), fontSize = 13.sp)
