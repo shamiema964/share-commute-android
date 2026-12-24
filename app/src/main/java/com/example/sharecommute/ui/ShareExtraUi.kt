@@ -22,13 +22,42 @@ fun ProfileDialog(session: Session, uid: String, onClose: () -> Unit) {
     var data by remember(uid) { mutableStateOf<ProfileData?>(null) }
     var loaded by remember(uid) { mutableStateOf(false) }
     LaunchedEffect(uid) { data = Extra.profile(session, uid); loaded = true }
+    var panel by remember(uid) { mutableStateOf("") }
+    var notice by remember(uid) { mutableStateOf("") }
+    var action by remember(uid) { mutableStateOf("") }
+    LaunchedEffect(action) {
+        if (action == "block") {
+            notice = if (com.example.sharecommute.data.Safety.block(session, uid)) "Blocked. You will not see this member's requests or offers any more." else "Could not block. Please try again."
+        } else if (action.startsWith("report:")) {
+            notice = if (com.example.sharecommute.data.Safety.report(session, uid, action.removePrefix("report:"))) "Thank you. We will look into this report." else "Could not send the report. Please try again."
+        }
+        if (action.isNotEmpty()) { panel = ""; action = "" }
+    }
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = { TextButton(onClick = onClose) { Text("Close", color = Copper600) } },
+        dismissButton = { if (uid != session.userId) Row { TextButton(onClick = { panel = "report" }) { Text("Report", color = ErrorRed) }; TextButton(onClick = { panel = "block" }) { Text("Block", color = ErrorRed) } } },
         title = { Text(data?.firstName ?: "Profile") },
         text = {
             val d = data
             Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                if (notice.isNotEmpty()) { Text(notice, color = Copper600, fontSize = 13.sp); Spacer(Modifier.height(8.dp)) }
+                if (panel == "report") {
+                    Text("Why are you reporting this member?", color = Cocoa900, fontSize = 14.sp)
+                    listOf("Unsafe or threatening behaviour", "Harassment or abuse", "Fake profile or fake review", "Something else").forEach { why ->
+                        TextButton(onClick = { action = "report:" + why }, contentPadding = PaddingValues(0.dp)) { Text(why, color = Copper600) }
+                    }
+                    TextButton(onClick = { panel = "" }, contentPadding = PaddingValues(0.dp)) { Text("Cancel", color = Cocoa500) }
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (panel == "block") {
+                    Text("Block this member? You will no longer see their requests or offers.", color = Cocoa900, fontSize = 14.sp)
+                    Row {
+                        TextButton(onClick = { action = "block" }) { Text("Yes, block", color = ErrorRed) }
+                        TextButton(onClick = { panel = "" }) { Text("Cancel", color = Cocoa500) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 if (!loaded) {
                     Text("Loading profile...", color = Cocoa500, fontSize = 14.sp)
                 } else if (d == null) {

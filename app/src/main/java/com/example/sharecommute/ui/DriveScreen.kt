@@ -181,7 +181,7 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var online by remember { mutableStateOf(false) }
-    var testMode by remember { mutableStateOf(false) }
+    var testMode by remember { mutableStateOf(false) }; val isDebug = (androidx.compose.ui.platform.LocalContext.current.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
     var pos by remember { mutableStateOf<GeoPoint?>(null) }
     var reqs by remember { mutableStateOf<List<OpenReq>>(emptyList()) }
     var offers by remember { mutableStateOf<List<MyOffer>>(emptyList()) }
@@ -331,15 +331,15 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
                 }
                 Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp), color = Cocoa900)
                 Spacer(Modifier.height(6.dp))
-                Text(trip.fromLabel + " to " + trip.toLabel, color = Cocoa500, fontSize = 13.sp)
+                RouteLines(trip.fromLabel, trip.stopsText, trip.toLabel)
                 // toggles while on a trip
                 Spacer(Modifier.height(6.dp))
                 ToggleLine("Go online (shares your position)", online) { on ->
                     online = on
                     if (on && !testMode && !hasPerm) launcher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                 }
-                ToggleLine("Test mode (tap the map or use the jump buttons)", testMode) { testMode = it }
-                if (pos == null) Text("Your position is not set yet. In test mode use Jump to pickup or Jump to drop-off.", color = Copper600, fontSize = 12.sp)
+                if (isDebug) ToggleLine("Test mode (tap the map or use the jump buttons)", testMode) { testMode = it }
+                if (isDebug && pos == null) Text("Your position is not set yet. In test mode use Jump to pickup or Jump to drop-off.", color = Copper600, fontSize = 12.sp)
                 Text("Fare Rs. " + (trip.finalFare ?: trip.offeredFare), color = Copper600, style = MaterialTheme.typography.titleMedium)
                 RiderShareSection(session, trip.id, trip.status)
                 SosRow(session, trip.id, trip.fromLabel + " to " + trip.toLabel, pos?.let { Pair(it.latitude, it.longitude) })
@@ -414,7 +414,7 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
                     online = on
                     if (on && !testMode && !hasPerm) launcher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
                 }
-                ToggleLine("Test mode (tap the map to move yourself)", testMode) { testMode = it }
+                if (isDebug) ToggleLine("Test mode (tap the map to move yourself)", testMode) { testMode = it }
                 Spacer(Modifier.height(6.dp))
                 val p = pos
                 if (!online) {
@@ -435,7 +435,7 @@ private fun DriveMain(session: Session, vehicle: VehicleInfo, myName: String) {
                                 .border(1.dp, if (sel) Copper600 else LineSoft, RoundedCornerShape(12.dp))
                                 .clickable { selected = r.id }.padding(12.dp),
                         ) {
-                            Text(r.fromLabel + " to " + r.toLabel, color = Cocoa900, style = MaterialTheme.typography.titleMedium)
+                            RouteLines(r.fromLabel, r.stopsText, r.toLabel)
                             Text(
                                 "%.1f".format(r.km) + " km trip | " + "%.1f".format(distKm(p, r.fromLat, r.fromLng)) + " km to pickup" +
                                     (if (r.womenOnly) " | Women-only" else "") + (if (r.allowShare) " | Sharing OK" else ""),

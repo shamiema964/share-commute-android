@@ -62,6 +62,7 @@ fun MeScreen(session: Session, onLogout: () -> Unit, modeLabel: String = "", onS
         if (cnic.isNotEmpty()) Text("CNIC: " + cnic, color = Cocoa500, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         if (profErr.isNotEmpty()) Text(profErr, color = ErrorRed, fontSize = 13.sp)
         MyProfileCard(session)
+        BlockedMembers(session)
         EmergencyForm(session)
         Spacer(Modifier.height(20.dp))
         Column(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, LineSoft, RoundedCornerShape(12.dp))) {

@@ -272,6 +272,7 @@ private fun TripCard(
         Spacer(Modifier.height(12.dp))
         if (reviewed) {
             Text("Thanks for your rating!", color = Copper600, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { onProfile("driver") }, contentPadding = PaddingValues(0.dp)) { Text("Report or block this rider", color = ErrorRed) }
         } else {
             Text("Rate your rider", color = Cocoa900, style = MaterialTheme.typography.titleMedium)
             Row {
@@ -292,6 +293,7 @@ private fun TripCard(
                 onClick = { onReview(stars, comment) }, enabled = stars > 0 && !busy,
                 shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Cocoa700, contentColor = Cream50),
             ) { Text("Send rating") }
+            TextButton(onClick = { onProfile("driver") }, contentPadding = PaddingValues(0.dp)) { Text("Report or block this rider", color = ErrorRed) }
         }
     }
 
@@ -338,6 +340,7 @@ fun RideScreen(session: Session) {
     var shareMax by remember { mutableStateOf(3) }
     var stops by remember { mutableStateOf<List<GeoPoint>>(emptyList()) }
     var addingStop by remember { mutableStateOf(false) }
+    var stopLabels by remember { mutableStateOf<List<String>>(emptyList()) }
     var showJoin by remember { mutableStateOf(false) }
     var jt by remember { mutableStateOf<JoinedTrip?>(null) }
     var dids by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -349,7 +352,7 @@ fun RideScreen(session: Session) {
 
     fun choosePoint(p: GeoPoint, label: String?, recenter: Boolean) {
         if (addingStop && pickup != null && drop != null) {
-            if (stops.size < 2) stops = stops + p
+            if (stops.size < 2) { stops = stops + p; stopLabels = stopLabels + (label ?: "Pinned location") }
             addingStop = false; query = ""; results = emptyList()
             if (recenter) focus = p
             return
@@ -440,7 +443,7 @@ fun RideScreen(session: Session) {
 
     fun resetAll() {
         rideId = null; trip = null; offers = emptyList(); driverId = null; driver = null; eta = null; reviewed = false; jt = null; dstats = emptyMap()
-        pickup = null; drop = null; route = null; stops = emptyList(); addingStop = false; pct = 1f; err = ""; query = ""; results = emptyList()
+        pickup = null; drop = null; route = null; stops = emptyList(); stopLabels = emptyList(); addingStop = false; pct = 1f; err = ""; query = ""; results = emptyList()
         pickupLabel = "Pinned location"; dropLabel = "Pinned location"
     }
 
@@ -468,7 +471,7 @@ fun RideScreen(session: Session) {
                 JoinPanel(session, onClose = { showJoin = false }, onJoined = { scope.launch { rideId = Rides.activeRide(session); showJoin = false } })
             } else if (id != null) {
                 TripCard(
-                    trip = trip, offers = offers, eta = eta, busy = busy, err = err, reviewed = reviewed, joined = jt, dstats = dstats, onProfile = { oid -> profileFor = dids[oid] },
+                    trip = trip, offers = offers, eta = eta, busy = busy, err = err, reviewed = reviewed, joined = jt, dstats = dstats, onProfile = { oid -> profileFor = dids[oid] ?: driverId },
                     onAccept = { o ->
                         scope.launch {
                             busy = true; err = ""
@@ -483,9 +486,9 @@ fun RideScreen(session: Session) {
                         scope.launch {
                             busy = true; val e = More.leaveOrCancel(session, id); busy = false
                             if (e != null) err = e else {
-                                val a = pickup; val b = drop; val s = stops; val pl = pickupLabel; val dl = dropLabel; val rt = route
+                                val a = pickup; val b = drop; val s = stops; val sl = stopLabels; val pl = pickupLabel; val dl = dropLabel; val rt = route
                                 resetAll()
-                                pickup = a; drop = b; stops = s; pickupLabel = pl; dropLabel = dl; route = rt
+                                pickup = a; drop = b; stops = s; stopLabels = sl; pickupLabel = pl; dropLabel = dl; route = rt
                             }
                         }
                     },
@@ -514,13 +517,14 @@ fun RideScreen(session: Session) {
                 }
                 if (pickup != null) {
                     PlaceRow(Color(0xFF2E9E5B), "Pickup", pickupLabel)
-                    if (drop != null) PlaceRow(ErrorRed, "Drop-off", dropLabel)
+                    stops.forEachIndexed { i, _ -> PlaceRow(Copper400, "Stop " + (i + 1), stopLabels.getOrNull(i) ?: "Pinned location") }
+                if (drop != null) PlaceRow(ErrorRed, "Drop-off", dropLabel)
                 }
                 if (pickup != null && drop != null) {
                     stops.forEachIndexed { i, s ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Stop " + (i + 1) + ": %.4f, %.4f".format(s.latitude, s.longitude), color = Cocoa900, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { stops = stops.filterIndexed { j, _ -> j != i } }) { Text("Remove", color = Copper600, fontSize = 12.sp) }
+                            Text("Stop " + (i + 1) + " added", color = Cocoa900, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { stops = stops.filterIndexed { j, _ -> j != i }; stopLabels = stopLabels.filterIndexed { j, _ -> j != i } }) { Text("Remove", color = Copper600, fontSize = 12.sp) }
                         }
                     }
                     if (addingStop) {
@@ -614,7 +618,7 @@ fun RideScreen(session: Session) {
                                 val a = pickup
                                 val b = drop
                                 if (g == null || a == null || b == null) { err = "Verify your CNIC first."; busy = false; return@launch }
-                                val res = Rides.createRide(session, g, womenOnly && g == "Female", a.latitude, a.longitude, b.latitude, b.longitude, r, spec.key, rec, offer, shareRide && spec.key != "bike", pickupLabel, dropLabel, shareMax)
+                                val res = Rides.createRide(session, g, womenOnly && g == "Female", a.latitude, a.longitude, b.latitude, b.longitude, r, spec.key, rec, offer, shareRide && spec.key != "bike", pickupLabel, dropLabel, shareMax, stopLabels.joinToString(" | "))
                                 busy = false
                                 val e = res.second
                                 if (e != null) err = e else { trip = null; offers = emptyList(); driverId = null; driver = null; reviewed = false; rideId = res.first }

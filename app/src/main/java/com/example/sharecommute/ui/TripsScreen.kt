@@ -65,7 +65,7 @@ fun TripsScreen(session: Session) {
                         Column(Modifier.weight(1f)) {
                             Text(niceDate(t.createdAt), color = Cocoa900, style = MaterialTheme.typography.titleMedium)
                             Text(t.vehicle.replaceFirstChar { it.uppercase() } + "  |  " + "%.1f".format(t.km) + " km", color = Cocoa500, fontSize = 13.sp)
-                            if (t.fromLabel.isNotEmpty()) Text(t.fromLabel + "  to  " + t.toLabel, color = Cocoa900, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (t.fromLabel.isNotEmpty()) Text(t.fromLabel + (if (t.stopsText.isNotEmpty()) "  >  " + t.stopsText.replace(" | ", "  >  ") else "") + "  >  " + t.toLabel, color = Cocoa900, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(label, color = tint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp).background(tint.copy(alpha = 0.12f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
                         }
                         val shown = if (t.status == "cancelled") t.extra else t.fare + t.extra

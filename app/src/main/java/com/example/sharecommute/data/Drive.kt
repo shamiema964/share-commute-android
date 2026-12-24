@@ -12,13 +12,13 @@ data class OpenReq(
     val id: String, val passengerId: String, val fromLabel: String, val toLabel: String,
     val fromLat: Double, val fromLng: Double, val toLat: Double, val toLng: Double,
     val km: Double, val vehicleType: String, val fare: Int, val allowShare: Boolean, val womenOnly: Boolean,
-    val route: List<Pair<Double, Double>>,
+    val route: List<Pair<Double, Double>>, val stopsText: String = "",
 )
 data class DriverTrip(
     val id: String, val fromLabel: String, val toLabel: String,
     val fromLat: Double, val fromLng: Double, val toLat: Double, val toLng: Double,
     val route: List<Pair<Double, Double>>, val status: String, val passengerId: String, val offeredFare: Int,
-    val arrivedAt: String?, val pickupLeftAt: String?, val droppedAt: String?, val waitFee: Int, val finalFare: Int?, val vehicleType: String,
+    val arrivedAt: String?, val pickupLeftAt: String?, val droppedAt: String?, val waitFee: Int, val finalFare: Int?, val vehicleType: String, val stopsText: String = "",
 )
 data class MyOffer(val id: String, val requestId: String, val fare: Int, val status: String, val ride: DriverTrip?)
 
@@ -92,7 +92,12 @@ object Drive {
         } catch (e: Exception) { }
     }
 
-    suspend fun nearby(s: Session, lat: Double, lng: Double, km: Double): List<OpenReq> = withContext(Dispatchers.IO) {
+    suspend fun nearby(s: Session, lat: Double, lng: Double, km: Double): List<OpenReq> {
+        val blocked = Safety.blockedIds(s)
+        return nearbyAll(s, lat, lng, km).filter { it.passengerId !in blocked }
+    }
+
+    private suspend fun nearbyAll(s: Session, lat: Double, lng: Double, km: Double): List<OpenReq> = withContext(Dispatchers.IO) {
         try {
             val body = JSONObject().put("lat", lat).put("lng", lng).put("km", km).toString()
             val (code, text) = http("POST", Config.SUPABASE_URL + "/rest/v1/rpc/open_requests_near", hdr(s.accessToken), body)
@@ -104,7 +109,7 @@ object Drive {
                         o.optString("id"), o.optString("passenger_id"), o.optString("from_label"), o.optString("to_label"),
                         o.optDouble("from_lat"), o.optDouble("from_lng"), o.optDouble("to_lat"), o.optDouble("to_lng"),
                         o.optDouble("distance_km", 0.0), o.optString("vehicle_type"), o.optInt("offered_fare"),
-                        o.optBoolean("allow_share"), o.optBoolean("women_only"), parseRoute(o.optJSONArray("route")),
+                        o.optBoolean("allow_share"), o.optBoolean("women_only"), parseRoute(o.optJSONArray("route")), stopsText = o.optString("stops_text"),
                     )
                 }
             }
@@ -113,7 +118,7 @@ object Drive {
 
     suspend fun myOffers(s: Session): List<MyOffer> = withContext(Dispatchers.IO) {
         try {
-            val cols = "id,request_id,fare,status,ride_requests(id,from_label,to_label,from_lat,from_lng,to_lat,to_lng,route,status,passenger_id,offered_fare,arrived_at,pickup_left_at,dropped_at,wait_fee,final_fare,vehicle_type)"
+            val cols = "id,request_id,fare,status,ride_requests(id,from_label,to_label,stops_text,from_lat,from_lng,to_lat,to_lng,route,status,passenger_id,offered_fare,arrived_at,pickup_left_at,dropped_at,wait_fee,final_fare,vehicle_type)"
             val url = Config.SUPABASE_URL + "/rest/v1/offers?driver_id=eq." + s.userId + "&order=created_at.desc&limit=15&select=" + cols
             val (code, text) = http("GET", url, hdr(s.accessToken), null)
             if (code !in 200..299) emptyList() else {
@@ -126,7 +131,7 @@ object Drive {
                         r.optDouble("from_lat"), r.optDouble("from_lng"), r.optDouble("to_lat"), r.optDouble("to_lng"),
                         parseRoute(r.optJSONArray("route")), r.optString("status"), r.optString("passenger_id"), r.optInt("offered_fare"),
                         opt(r, "arrived_at"), opt(r, "pickup_left_at"), opt(r, "dropped_at"), r.optInt("wait_fee"),
-                        if (r.isNull("final_fare")) null else r.optInt("final_fare"), r.optString("vehicle_type"),
+                        if (r.isNull("final_fare")) null else r.optInt("final_fare"), r.optString("vehicle_type"), stopsText = r.optString("stops_text"),
                     )
                     MyOffer(o.optString("id"), o.optString("request_id"), o.optInt("fare"), o.optString("status"), trip)
                 }

@@ -18,7 +18,7 @@ import io.github.sceneview.rememberNodes
 fun Vehicle3D(file: String, modifier: Modifier = Modifier, scale: Float = 1.5f) {
     val engine = rememberEngine()
     val modelLoader = rememberModelLoader(engine)
-    val camera = rememberCameraNode(engine) { position = Position(z = 4.4f, y = 0.5f) }
+    val camera = rememberCameraNode(engine) { position = Position(z = 12.6f, y = 1.4f); focalLength = 80.0 }
     val modelNode = remember(modelLoader) {
         ModelNode(modelInstance = modelLoader.createModelInstance("models/" + file), scaleToUnits = scale, centerOrigin = Position(0f, 0f, 0f))
     }
@@ -28,7 +28,7 @@ fun Vehicle3D(file: String, modifier: Modifier = Modifier, scale: Float = 1.5f) 
         engine = engine,
         modelLoader = modelLoader,
         cameraNode = camera,
-        cameraManipulator = rememberCameraManipulator(),
+        cameraManipulator = rememberCameraManipulator(orbitHomePosition = Position(0f, 1.4f, 12.6f), targetPosition = Position(0f, 0f, 0f)),
         childNodes = nodes,
         isOpaque = false,
         onFrame = { frameTimeNanos ->

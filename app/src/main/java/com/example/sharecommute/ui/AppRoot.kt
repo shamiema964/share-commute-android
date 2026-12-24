@@ -52,6 +52,12 @@ fun AppRoot() {
     }
 
     LaunchedEffect(session?.userId) { AvatarStore.current = session?.userId?.let { AvatarStore.get(ctx, it) } ?: "" }
+    val notifLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(session?.userId) {
+        val s = session ?: return@LaunchedEffect
+        if (android.os.Build.VERSION.SDK_INT >= 33 && androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        Push.register(ctx, s)
+    }
     val nav = rememberNavController()
     fun go(route: String) { nav.navigate(route) { popUpTo("welcome") { inclusive = true } } }
     fun signedIn(s: Session) { store.save(s); session = s }
@@ -60,7 +66,7 @@ fun AppRoot() {
         scope.launch { setMode(if (Drive.vehicle(s) != null) "rider" else "passenger"); go("gate") }
     }
     fun logout() {
-        store.clear(); session = null
+        session?.let { old -> scope.launch { Push.unregister(ctx, old) } }; store.clear(); session = null
         nav.navigate("welcome") { popUpTo(nav.graph.id) { inclusive = true } }
     }
 

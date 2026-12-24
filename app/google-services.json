@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "504584019046",
+    "project_id": "share-commute-fd2bf",
+    "storage_bucket": "share-commute-fd2bf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:504584019046:android:d20a9ea060ed733a33e1a7",
+        "android_client_info": {
+          "package_name": "com.shamiema.sharecommute"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDK1epGCgkdqhdTphTGgNbdqFPcBYoUsE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
